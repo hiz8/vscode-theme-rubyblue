@@ -5,6 +5,7 @@
 .claude/
 CLAUDE.md
 CONTRIBUTING.md
+docs/
 
 # Source files not needed in package
 **/*.less
