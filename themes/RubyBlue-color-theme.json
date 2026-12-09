@@ -203,12 +203,14 @@
 
     "panel.background": "#0d1b28",
     "panel.border": "#1e3a52",
+    "surface.border": "#2a4a5e",
     "panelTitle.activeBorder": "#66d9ef",
     "panelTitle.activeForeground": "#f8f8f2",
     "panelTitle.inactiveForeground": "#999999",
     "panelTitle.border": "#112435",
 
     "statusBar.background": "#1c2a38",
+    "statusBar.inactiveBackground": "#0d1b28",
     "statusBar.foreground": "#f8f8f2",
     "statusBar.border": "#112435",
     "statusBar.debuggingBackground": "#F4C20B",
@@ -256,6 +258,7 @@
     "quickInput.background": "#0d1b28",
     "quickInput.foreground": "#f8f8f2",
     "quickInputList.focusBackground": "#3e7087",
+    "quickInputList.focusHighlightForeground": "#ffffff",
 
     "terminal.background": "#112435",
     "terminal.foreground": "#f8f8f2",
@@ -296,6 +299,9 @@
     "breadcrumb.focusForeground": "#f8f8f2",
     "breadcrumb.activeSelectionForeground": "#66d9ef",
     "breadcrumbPicker.background": "#0d1b28",
+
+    "charts.green": "#A6E22E",
+    "charts.orange": "#F08047",
 
     "symbolIcon.arrayForeground": "#F08047",
     "symbolIcon.booleanForeground": "#F4C20B",
