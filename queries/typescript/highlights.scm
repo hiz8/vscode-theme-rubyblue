@@ -6,6 +6,8 @@
   "implements"
   "declare"
   "override"
+  "module"
+  "accessor"
 ] @keyword.storage
 
 ; Only the "type" of a type alias: "import type" is a plain keyword in VS Code.

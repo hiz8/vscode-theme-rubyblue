@@ -80,21 +80,36 @@ local function expect(label, actual, expected)
   end
 end
 
--- Values the JSON cannot give: alpha colors blended over editor.background,
--- and choices for keys that are null in the JSON.
+-- A "#RRGGBBAA" key of "colors", blended over editor.background, because
+-- Neovim has no alpha channel.
+local function blended(key)
+  local value = theme.colors[key]
+  assert(type(value) == "string" and #value == 9, "colors." .. key .. " is not #RRGGBBAA")
+  local background = ui("editor.background")
+  local alpha = tonumber(value:sub(8, 9), 16) / 255
+  local out = "#"
+  for i = 2, 6, 2 do
+    local over = tonumber(value:sub(i, i + 1), 16)
+    local under = tonumber(background:sub(i, i + 1), 16)
+    out = out .. ("%02x"):format(math.floor(under + (over - under) * alpha + 0.5))
+  end
+  return out
+end
+
+-- Values the JSON cannot give: choices for keys that are null in the JSON.
 local ruling = {
-  sel = "#284a5e", -- editor.selectionBackground #3e708780
-  sel_dim = "#1f3c4f", -- #3e708750
-  sel_strong = "#254559", -- editor.wordHighlightStrongBackground #3e708770
-  find = "#4a4c2a", -- editor.findMatchHighlightBackground #F4C20B40
+  sel = blended("editor.selectionBackground"),
+  sel_dim = blended("editor.wordHighlightBackground"),
+  sel_strong = blended("editor.wordHighlightStrongBackground"),
+  find = blended("editor.findMatchHighlightBackground"),
   diff_add_bg = "#2f4a34",
   diff_del_bg = "#3e2b39",
   diff_chg_bg = "#333c2f",
   diff_text_bg = "#605b26",
   linenr = "#858585",
   linenr_cur = "#c6c6c6",
-  gray = "#999999",
-  blue = "#82c6e0",
+  gray = tok("comment"),
+  blue = tok("keyword"),
 }
 
 -- Loading, also twice and after another colorscheme.
@@ -119,7 +134,13 @@ check("SignColumn", "bg", ui("editorGutter.background"))
 check("Visual", "bg", ruling.sel)
 check("Search", "bg", ruling.find)
 check_all({ "CurSearch", "IncSearch" }, "bg", ui("editor.findMatchBackground"))
-check("MatchParen", "bg", ruling.sel_dim)
+check("MatchParen", "bg", blended("editorBracketMatch.background"))
+check("Cursor", "bg", ui("editorCursor.foreground"))
+check("StatusLine", "fg", ui("statusBar.foreground"))
+check("TabLine", "fg", ui("tab.inactiveForeground"))
+check("TabLine", "bg", ui("tab.inactiveBackground"))
+check("TabLineSel", "fg", ui("tab.activeForeground"))
+check("TabLineSel", "bg", ui("tab.activeBackground"))
 check("StatusLine", "bg", ui("statusBar.background"))
 check("StatusLineNC", "bg", ui("statusBar.inactiveBackground"))
 check("WinSeparator", "fg", ui("editorGroup.border"))
@@ -132,7 +153,8 @@ check("WarningMsg", "fg", ui("editorWarning.foreground"))
 check("Comment", "fg", tok("comment"))
 check("String", "fg", tok("string"))
 check_all({ "Number", "Float" }, "fg", tok("constant.numeric"))
-check_all({ "Constant", "Boolean", "Character" }, "fg", tok("constant.language"))
+check_all({ "Constant", "Boolean" }, "fg", tok("constant.language"))
+check("Character", "fg", tok("constant.character"))
 check("Identifier", "fg", tok("variable"))
 check("Function", "fg", tok("entity.name.function"))
 check_all(
@@ -141,7 +163,8 @@ check_all(
   tok("keyword")
 )
 check("Type", "fg", tok("support.type"))
-check_all({ "StorageClass", "Structure", "Typedef" }, "fg", tok("storage.type"))
+check("StorageClass", "fg", tok("storage"))
+check_all({ "Structure", "Typedef" }, "fg", tok("storage.type"))
 check("Tag", "fg", tok("entity.name.tag"))
 check("Special", "fg", tok("support.constant"))
 check("Delimiter", "fg", ui("editor.foreground"))
@@ -190,6 +213,13 @@ check_all({ "@comment", "@comment.documentation" }, "fg", tok("comment"))
 check_all({ "@property.css", "@property.scss", "@property.json" }, "fg", tok("support.type"))
 check("@type.css", "fg", tok("meta.selector.css entity.other.attribute-name.class"))
 check("@constant.css", "fg", tok("meta.selector.css entity.other.attribute-name.id"))
+-- CSS and SCSS captures whose VS Code scopes differ from the generic mapping
+check_all({ "@keyword.modifier.css", "@keyword.modifier.scss" }, "fg", tok("keyword")) -- !important
+check_all({ "@attribute.css", "@attribute.scss" }, "fg", tok("entity.other.attribute-name")) -- :hover
+check_all({ "@function.css", "@function.scss" }, "fg", tok("support.function")) -- rgba()
+check("@type.scss", "fg", tok("entity.other.attribute-name")) -- .class in SCSS
+check("@keyword.function.scss", "fg", tok("keyword")) -- @function
+check("@keyword.jsdoc", "fg", tok("storage.type")) -- @param
 check("@markup.heading", "fg", tok("markup.heading"))
 check("@markup.raw", "fg", tok("markup.inline.raw"))
 check("@markup.link.label", "fg", tok("string.other.link.description.markdown"))
@@ -224,37 +254,131 @@ do
   if vim.uv.fs_stat(parser) and vim.uv.fs_stat(base_queries) then
     vim.opt.runtimepath:append(base_queries)
     vim.treesitter.language.add("typescript", { path = parser })
-    local source = table.concat({
+    local lines = {
       "import type { A } from 'a';",
       "type T = string;",
       "class C extends B implements A {",
       "  static create() { const x = 1; let y = 2; var z = 3; return new C(); }",
+      "  constructor() { super(); }",
+      "  get v() { return 1; }",
+      "  set v(n) {}",
       "}",
-    }, "\n")
+      "const f = async () => await g();",
+      'declare module "m" {}',
+    }
+    local source = table.concat(lines, "\n")
     local tree = vim.treesitter.get_string_parser(source, "typescript"):parse()[1]
     local query = vim.treesitter.query.get("typescript", "highlights")
     -- The highlighter shows the last capture of a node, so keep the last one.
     local last = {}
     for id, node in query:iter_captures(tree:root(), source) do
       local row, col = node:range()
-      local text = vim.treesitter.get_node_text(node, source)
-      last[("%d:%d:%s"):format(row, col, text)] = query.captures[id]
+      last[("%d:%d"):format(row, col)] = query.captures[id]
     end
-    for position, capture in pairs({
-      ["1:0:type"] = "keyword.storage",
-      ["2:8:extends"] = "keyword.storage",
-      ["2:18:implements"] = "keyword.storage",
-      ["3:2:static"] = "keyword.storage",
-      ["3:20:const"] = "keyword.storage",
-      ["3:33:let"] = "keyword.storage",
-      ["3:44:var"] = "keyword.storage",
-      ["0:7:type"] = "keyword", -- "import type" stays a plain keyword, as in VS Code
-      ["2:0:class"] = "keyword.type",
+    -- { line (1-based), token, expected capture }
+    for _, case in ipairs({
+      { 2, "type", "keyword.storage" },
+      { 3, "extends", "keyword.storage" },
+      { 3, "implements", "keyword.storage" },
+      { 4, "static", "keyword.storage" },
+      { 4, "const", "keyword.storage" },
+      { 4, "let", "keyword.storage" },
+      { 4, "var", "keyword.storage" },
+      { 5, "constructor", "keyword.storage" },
+      { 6, "get", "keyword.storage" },
+      { 7, "set", "keyword.storage" },
+      { 9, "async", "keyword.storage" },
+      { 9, "=>", "keyword.storage" },
+      { 10, "declare", "keyword.storage" },
+      { 10, "module", "keyword.storage" },
+      { 1, "type", "keyword" }, -- "import type" stays a plain keyword, as in VS Code
+      { 3, "class", "keyword.type" },
+      { 9, "await", "keyword.coroutine" },
     }) do
-      expect("capture at " .. position, last[position], capture)
+      local line, token, capture = case[1], case[2], case[3]
+      local col = assert(lines[line]:find(token, 1, true)) - 1
+      expect(("capture of %q in line %d"):format(token, line), last[(line - 1) .. ":" .. col], capture)
     end
   else
     print("skip: query checks need the typescript parser and nvim-treesitter")
+  end
+end
+
+-- Semantic token modifiers: Neovim gives every @lsp.typemod.* group the same
+-- priority, VS Code lets the later rule of semanticTokenColors win. A fake
+-- language server with the token legend of vtsls sends one token per case.
+do
+  local lines = { "class C {", "  readonly id = Math.PI;", "  role = 1;", "}" }
+  local types = { "class", "property" }
+  local modifiers = { "declaration", "static", "async", "readonly", "defaultLibrary", "local" }
+  -- { line, column, length, type, modifier bits } relative to the previous token
+  local data = { 1, 11, 2, 1, 1 + 8, 0, 10, 2, 1, 8 + 16, 1, 2, 4, 1, 1 }
+  local function server()
+    local closing = false
+    return {
+      request = function(method, _, callback)
+        if method == "initialize" then
+          callback(nil, {
+            capabilities = {
+              semanticTokensProvider = {
+                full = true,
+                legend = { tokenTypes = types, tokenModifiers = modifiers },
+              },
+            },
+          })
+        elseif method == "textDocument/semanticTokens/full" then
+          callback(nil, { data = data })
+        else
+          callback(nil, nil)
+        end
+        return true, 1
+      end,
+      notify = function()
+        return true
+      end,
+      is_closing = function()
+        return closing
+      end,
+      terminate = function()
+        closing = true
+      end,
+    }
+  end
+
+  local buf = vim.api.nvim_create_buf(true, false)
+  vim.api.nvim_set_current_buf(buf)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].filetype = "typescript"
+  local seen = 0
+  vim.api.nvim_create_autocmd("LspTokenUpdate", {
+    buffer = buf,
+    callback = function()
+      seen = seen + 1
+    end,
+  })
+  vim.lsp.start({ name = "rubyblue-spec", cmd = server, root_dir = root })
+  vim.wait(3000, function()
+    vim.cmd("redraw!")
+    return seen >= 3
+  end, 50)
+  expect("semantic tokens received from the fake server", seen, 3)
+
+  -- The color of the semantic token mark with the highest priority.
+  local function shown(row, col)
+    local best
+    for _, mark in ipairs(vim.inspect_pos(buf, row, col).semantic_tokens) do
+      if not best or mark.opts.priority >= best.opts.priority then
+        best = mark
+      end
+    end
+    local hl = best and vim.api.nvim_get_hl(0, { name = best.opts.hl_group, link = false }) or {}
+    return hl.fg and ("#%06x"):format(hl.fg) or nil
+  end
+  expect("readonly property declaration", shown(1, 11), sem("property.readonly"))
+  expect("readonly property of the default library", shown(1, 21), sem("property.defaultLibrary"))
+  expect("property declaration", shown(2, 2), sem("property.declaration"))
+  for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
+    client:stop(true)
   end
 end
 

@@ -8,4 +8,12 @@
   "var"
   "static"
   "extends"
+  "async"
+  "get"
+  "set"
+  "=>"
 ] @keyword.storage
+
+(method_definition
+  name: (property_identifier) @keyword.storage
+  (#eq? @keyword.storage "constructor"))

@@ -36,7 +36,7 @@ The repository also ships a Neovim colorscheme, installed from GitHub by a plugi
 - `queries/`: treesitter queries that add `@keyword.storage` to the keywords VS Code scopes as `storage`
 - `tests/colorscheme_spec.lua`: compares the highlight groups with the theme JSON
 
-The theme JSON is the source of truth. When a color changes in the JSON, change the palette in `colors/rubyblue.lua` too; the spec fails until both match. Translucent colors (`#RRGGBBAA`) are blended over the background by hand, because Neovim has no alpha channel.
+The theme JSON is the source of truth. When a color changes in the JSON, change the palette in `colors/rubyblue.lua` too; for the colors the spec checks, it fails until both match. Translucent colors (`#RRGGBBAA`) are blended over the background by hand, because Neovim has no alpha channel.
 
 A change that touches only the Neovim files needs no Marketplace release.
 

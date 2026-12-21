@@ -171,6 +171,7 @@ local groups = {
   ["@keyword.modifier"] = { fg = c.magenta },
   ["@keyword.function"] = { fg = c.magenta },
   ["@keyword.storage"] = { fg = c.magenta },
+  ["@keyword.jsdoc"] = { fg = c.magenta }, -- @param
   ["@type"] = { fg = c.blue },
   ["@type.builtin"] = { fg = c.blue },
   ["@module"] = { fg = c.blue },
@@ -190,6 +191,14 @@ local groups = {
   ["@property.json"] = { fg = c.blue },
   ["@type.css"] = { fg = c.lime }, -- .class selector
   ["@constant.css"] = { fg = c.orange }, -- #id selector
+  ["@type.scss"] = { fg = c.cyan }, -- .class selector, VS Code scopes it differently in SCSS
+  ["@attribute.css"] = { fg = c.cyan }, -- :hover
+  ["@attribute.scss"] = { fg = c.cyan },
+  ["@function.css"] = { fg = c.support }, -- rgba()
+  ["@function.scss"] = { fg = c.support },
+  ["@keyword.modifier.css"] = { fg = c.blue }, -- !important
+  ["@keyword.modifier.scss"] = { fg = c.blue },
+  ["@keyword.function.scss"] = { fg = c.blue }, -- @function
 
   -- Markup and diff
   ["@markup.heading"] = { fg = c.blue, bold = true },
@@ -329,3 +338,35 @@ local groups = {
 for name, opts in pairs(groups) do
   vim.api.nvim_set_hl(0, name, opts)
 end
+
+-- Neovim gives every @lsp.typemod.* group of a token the same priority, so
+-- which one shows is arbitrary. In VS Code the later rule of semanticTokenColors
+-- wins: for properties, defaultLibrary over readonly over declaration. Repeat
+-- the winner at a higher priority.
+local augroup = vim.api.nvim_create_augroup("rubyblue", { clear = true })
+vim.api.nvim_create_autocmd("LspTokenUpdate", {
+  group = augroup,
+  callback = function(args)
+    local token = args.data.token
+    if token.type ~= "property" then
+      return
+    end
+    local modifier = (token.modifiers.defaultLibrary and "defaultLibrary")
+      or (token.modifiers.readonly and "readonly")
+    if modifier then
+      vim.lsp.semantic_tokens.highlight_token(
+        token,
+        args.buf,
+        args.data.client_id,
+        "@lsp.typemod.property." .. modifier
+      )
+    end
+  end,
+})
+-- Stop when another colorscheme is loaded.
+vim.api.nvim_create_autocmd("ColorSchemePre", {
+  group = augroup,
+  callback = function()
+    vim.api.nvim_del_augroup_by_id(augroup)
+  end,
+})
