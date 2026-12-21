@@ -148,6 +148,116 @@ check("Delimiter", "fg", ui("editor.foreground"))
 check("Error", "fg", tok("invalid"))
 check("Title", "fg", tok("markup.heading"))
 
+-- Treesitter captures
+check_all({ "@variable", "@variable.builtin", "@variable.member", "@property" }, "fg", tok("variable"))
+check("@variable.parameter", "fg", tok("variable.parameter"))
+check_all(
+  { "@constant", "@constant.builtin", "@boolean", "@string.escape" },
+  "fg",
+  tok("constant.language")
+)
+check_all({ "@number", "@number.float" }, "fg", tok("constant.numeric"))
+check_all({ "@string", "@string.regexp" }, "fg", tok("string"))
+check_all(
+  { "@function", "@function.call", "@function.method", "@function.method.call", "@constructor" },
+  "fg",
+  tok("entity.name.function")
+)
+check("@function.builtin", "fg", tok("support.function"))
+check_all({
+  "@keyword",
+  "@keyword.import",
+  "@keyword.return",
+  "@keyword.conditional",
+  "@keyword.repeat",
+  "@keyword.operator",
+  "@keyword.exception",
+  "@keyword.coroutine",
+  "@operator",
+}, "fg", tok("keyword"))
+check_all(
+  { "@keyword.type", "@keyword.modifier", "@keyword.function", "@keyword.storage" },
+  "fg",
+  tok("storage.type")
+)
+check_all({ "@type", "@type.builtin", "@module" }, "fg", tok("support.type"))
+check("@attribute", "fg", sem("decorator"))
+check_all({ "@tag", "@tag.builtin" }, "fg", tok("entity.name.tag"))
+check("@tag.attribute", "fg", tok("entity.other.attribute-name"))
+check("@tag.delimiter", "fg", tok("meta.tag"))
+check_all({ "@punctuation.delimiter", "@punctuation.bracket" }, "fg", ui("editor.foreground"))
+check_all({ "@comment", "@comment.documentation" }, "fg", tok("comment"))
+check_all({ "@property.css", "@property.scss", "@property.json" }, "fg", tok("support.type"))
+check("@type.css", "fg", tok("meta.selector.css entity.other.attribute-name.class"))
+check("@constant.css", "fg", tok("meta.selector.css entity.other.attribute-name.id"))
+check("@markup.heading", "fg", tok("markup.heading"))
+check("@markup.raw", "fg", tok("markup.inline.raw"))
+check("@markup.link.label", "fg", tok("string.other.link.description.markdown"))
+check_all({ "@markup.link.url", "@string.special.url" }, "fg", tok("markup.underline.link"))
+check_all({ "@markup.link.url", "@string.special.url" }, "underline", true)
+check("@markup.list", "fg", tok("markup.list"))
+check("@diff.plus", "fg", tok("markup.inserted"))
+check("@diff.minus", "fg", tok("markup.deleted"))
+check("@diff.delta", "fg", tok("markup.changed"))
+check("@markup.strong", "bold", true)
+check("@markup.italic", "italic", true)
+check("@markup.strikethrough", "strikethrough", true)
+
+-- LSP semantic tokens: every key of semanticTokenColors must be mapped.
+-- "type" -> @lsp.type.type, "type.modifier" -> @lsp.typemod.type.modifier
+for key, value in pairs(theme.semanticTokenColors) do
+  if key == "*.deprecated" then
+    check("@lsp.mod.deprecated", "strikethrough", value.strikethrough)
+  elseif key:find(".", 1, true) then
+    check("@lsp.typemod." .. key, "fg", sem(key))
+  else
+    check("@lsp.type." .. key, "fg", sem(key))
+  end
+end
+
+-- queries/: the keywords that VS Code scopes as "storage" get @keyword.storage.
+-- Needs the typescript parser and the nvim-treesitter base queries.
+do
+  local data = vim.fn.stdpath("data")
+  local parser = data .. "/site/parser/typescript.so"
+  local base_queries = data .. "/lazy/nvim-treesitter/runtime"
+  if vim.uv.fs_stat(parser) and vim.uv.fs_stat(base_queries) then
+    vim.opt.runtimepath:append(base_queries)
+    vim.treesitter.language.add("typescript", { path = parser })
+    local source = table.concat({
+      "import type { A } from 'a';",
+      "type T = string;",
+      "class C extends B implements A {",
+      "  static create() { const x = 1; let y = 2; var z = 3; return new C(); }",
+      "}",
+    }, "\n")
+    local tree = vim.treesitter.get_string_parser(source, "typescript"):parse()[1]
+    local query = vim.treesitter.query.get("typescript", "highlights")
+    -- The highlighter shows the last capture of a node, so keep the last one.
+    local last = {}
+    for id, node in query:iter_captures(tree:root(), source) do
+      local row, col = node:range()
+      local text = vim.treesitter.get_node_text(node, source)
+      last[("%d:%d:%s"):format(row, col, text)] = query.captures[id]
+    end
+    for position, capture in pairs({
+      ["1:0:type"] = "keyword.storage",
+      ["2:8:extends"] = "keyword.storage",
+      ["2:18:implements"] = "keyword.storage",
+      ["3:2:static"] = "keyword.storage",
+      ["3:20:const"] = "keyword.storage",
+      ["3:33:let"] = "keyword.storage",
+      ["3:44:var"] = "keyword.storage",
+      ["0:7:type"] = "keyword", -- "import type" stays a plain keyword, as in VS Code
+      ["2:0:class"] = "keyword.type",
+    }) do
+      expect("capture at " .. position, last[position], capture)
+    end
+  else
+    print("skip: query checks need the typescript parser and nvim-treesitter")
+  end
+end
+
 if failures > 0 then
   print(("FAILED %d of %d checks"):format(failures, total))
   os.exit(1)
