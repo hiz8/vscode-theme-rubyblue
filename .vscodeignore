@@ -3,6 +3,7 @@
 .editorconfig
 .vscode/
 .claude/
+.superpowers/
 .github/
 CLAUDE.md
 CONTRIBUTING.md

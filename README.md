@@ -28,6 +28,25 @@ Install from the [Visual Studio Code Marketplace](https://marketplace.visualstud
 
 After installation, press `Ctrl+K Ctrl+T` (or `Cmd+K Cmd+T` on macOS) and select "Ruby Blue".
 
+## Neovim
+
+This repository also contains a Neovim colorscheme with the same colors. It needs `termguicolors` and is tested with Neovim 0.13. It covers treesitter, LSP semantic tokens, and the plugins gitsigns.nvim, diffview, fzf-lua, which-key.nvim and blink.cmp.
+
+Install it with [lazy.nvim](https://github.com/folke/lazy.nvim):
+
+```lua
+{
+  "hiz8/vscode-theme-rubyblue",
+  lazy = false,
+  priority = 1000,
+  config = function() vim.cmd.colorscheme("rubyblue") end,
+}
+```
+
+With another plugin manager, add the repository and run `:colorscheme rubyblue`.
+
+The `queries/` directory extends the treesitter highlights for JavaScript and TypeScript, so that keywords such as `const`, `static` and `implements` get the same color as in VS Code. Other colorschemes are not affected.
+
 ## Customization
 
 You can customize the colors to your liking, overriding the ones provided by this theme. More info [here](https://code.visualstudio.com/api/references/theme-color).

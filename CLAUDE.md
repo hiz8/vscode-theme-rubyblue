@@ -15,6 +15,11 @@ Validate JSON syntax:
 python3 -c "import json; json.load(open('themes/RubyBlue-color-theme.json'))"
 ```
 
+Check the Neovim colorscheme against the theme JSON (exit code 0 and `ok <n> checks` mean success):
+```bash
+nvim --clean -l tests/colorscheme_spec.lua
+```
+
 ## Theme File Structure
 
 Main theme file: `themes/RubyBlue-color-theme.json`
@@ -22,6 +27,18 @@ Main theme file: `themes/RubyBlue-color-theme.json`
 - `colors`: UI color definitions (300+ tokens)
 - `tokenColors`: Syntax highlighting scopes (52 entries)
 - `semanticTokenColors`: Semantic token colors (26 entries)
+
+## Neovim Colorscheme
+
+The repository also ships a Neovim colorscheme, installed from GitHub by a plugin manager (not part of the VSIX).
+
+- `colors/rubyblue.lua`: palette and highlight groups (editor, syntax, treesitter, LSP semantic tokens, plugins)
+- `queries/`: treesitter queries that add `@keyword.storage` to the keywords VS Code scopes as `storage`
+- `tests/colorscheme_spec.lua`: compares the highlight groups with the theme JSON
+
+The theme JSON is the source of truth. When a color changes in the JSON, change the palette in `colors/rubyblue.lua` too; the spec fails until both match. Translucent colors (`#RRGGBBAA`) are blended over the background by hand, because Neovim has no alpha channel.
+
+A change that touches only the Neovim files needs no Marketplace release.
 
 ## Core Color Palette
 
@@ -41,7 +58,7 @@ Main theme file: `themes/RubyBlue-color-theme.json`
 ## Code Style
 
 - 2 spaces indentation (no tabs)
-- CRLF line endings
+- CRLF line endings (Lua and treesitter query files: LF)
 - UTF-8 encoding
 - Trailing newline required
 - Hex colors: 6 or 8 characters preferred (#RRGGBB or #RRGGBBAA)
