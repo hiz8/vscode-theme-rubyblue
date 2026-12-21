@@ -3,10 +3,14 @@
 .editorconfig
 .vscode/
 .claude/
+.superpowers/
 .github/
 CLAUDE.md
 CONTRIBUTING.md
 docs/
+colors/
+queries/
+tests/
 
 # Source files not needed in package
 **/*.less
