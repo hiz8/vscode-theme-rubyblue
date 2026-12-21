@@ -1,0 +1,142 @@
+-- Ruby Blue for Neovim.
+-- The colors follow themes/RubyBlue-color-theme.json (the VS Code theme), which is
+-- the source of truth. tests/colorscheme_spec.lua compares this file with it.
+
+vim.cmd("highlight clear")
+if vim.g.syntax_on then
+  vim.cmd("syntax reset")
+end
+vim.o.background = "dark"
+vim.o.termguicolors = true
+vim.g.colors_name = "rubyblue"
+
+-- Neovim has no alpha channel, so the translucent VS Code colors are blended
+-- over the background here.
+local c = {
+  bg = "#112435",
+  bg_dark = "#0d1b28",
+  bg_line = "#16314a",
+  bg_status = "#1c2a38",
+  fg = "#f8f8f2",
+  white = "#ffffff",
+  gray = "#999999",
+  gray_dark = "#555555",
+  border = "#3e7087",
+  blue = "#82c6e0",
+  cyan = "#66d9ef",
+  green = "#7bd827",
+  lime = "#a6e22e",
+  orange = "#f08047",
+  param = "#fd971f",
+  support = "#ff9d00",
+  yellow = "#f4c20b",
+  magenta = "#ff00ff",
+  red = "#f44747",
+  diff_red = "#f92672",
+  diff_yellow = "#e6db74",
+  sel = "#284a5e", -- #3e708780
+  sel_dim = "#1f3c4f", -- #3e708750
+  sel_strong = "#254559", -- #3e708770
+  find = "#4a4c2a", -- #F4C20B40
+  diff_add_bg = "#2f4a34", -- #A6E22E at 20 %
+  diff_del_bg = "#3e2b39", -- #f44747 at 20 %
+  diff_chg_bg = "#333c2f", -- #F4C20B at 15 %
+  diff_text_bg = "#605b26", -- #F4C20B at 35 %
+  linenr = "#858585", -- VS Code default, the theme does not set it
+  linenr_cur = "#c6c6c6", -- VS Code default, the theme does not set it
+}
+
+local groups = {
+  -- Editor
+  Normal = { fg = c.fg, bg = c.bg },
+  NormalNC = { link = "Normal" },
+  EndOfBuffer = { fg = c.bg },
+  Cursor = { fg = c.bg, bg = c.fg },
+  CursorLine = { bg = c.bg_line },
+  CursorColumn = { link = "CursorLine" },
+  ColorColumn = { bg = c.bg_line },
+  LineNr = { fg = c.linenr },
+  CursorLineNr = { fg = c.linenr_cur },
+  SignColumn = { bg = c.bg },
+  CursorLineSign = { link = "SignColumn" },
+  FoldColumn = { fg = c.gray_dark, bg = c.bg },
+  Folded = { fg = c.gray, bg = c.bg_line },
+  Visual = { bg = c.sel },
+  VisualNOS = { link = "Visual" },
+  Search = { bg = c.find },
+  CurSearch = { fg = c.fg, bg = c.border },
+  IncSearch = { link = "CurSearch" },
+  Substitute = { link = "CurSearch" },
+  MatchParen = { bg = c.sel_dim, bold = true },
+  Whitespace = { fg = c.gray_dark },
+  NonText = { fg = c.gray_dark },
+  SpecialKey = { fg = c.gray_dark },
+  Conceal = { fg = c.gray },
+  WinSeparator = { fg = c.border },
+  QuickFixLine = { bg = c.sel },
+  Underlined = { fg = c.cyan, underline = true },
+  Todo = { fg = c.yellow, bold = true },
+
+  -- Floating windows and menus
+  NormalFloat = { fg = c.fg, bg = c.bg_dark },
+  FloatBorder = { fg = c.border, bg = c.bg_dark },
+  FloatTitle = { fg = c.cyan, bg = c.bg_dark, bold = true },
+  Pmenu = { fg = c.fg, bg = c.bg_dark },
+  PmenuSel = { fg = c.fg, bg = c.border },
+  PmenuMatch = { fg = c.cyan },
+  PmenuMatchSel = { fg = c.cyan, bg = c.border },
+  PmenuExtra = { fg = c.gray, bg = c.bg_dark },
+  PmenuSbar = { bg = c.bg_dark },
+  PmenuThumb = { bg = c.border },
+
+  -- Status line, tab line, messages
+  StatusLine = { fg = c.fg, bg = c.bg_status },
+  StatusLineNC = { fg = c.gray, bg = c.bg_dark },
+  WinBar = { fg = c.fg, bg = c.bg },
+  WinBarNC = { fg = c.gray, bg = c.bg },
+  TabLine = { fg = c.gray, bg = c.bg_dark },
+  TabLineSel = { fg = c.fg, bg = c.bg },
+  TabLineFill = { bg = c.bg_dark },
+  Directory = { fg = c.cyan },
+  Title = { fg = c.blue, bold = true },
+  ErrorMsg = { fg = c.red },
+  WarningMsg = { fg = c.yellow },
+  MoreMsg = { fg = c.cyan },
+  ModeMsg = { fg = c.fg },
+  Question = { fg = c.cyan },
+
+  -- Syntax
+  Comment = { fg = c.gray },
+  String = { fg = c.orange },
+  Character = { fg = c.yellow },
+  Number = { fg = c.blue },
+  Float = { link = "Number" },
+  Constant = { fg = c.yellow },
+  Boolean = { link = "Constant" },
+  Identifier = { fg = c.green },
+  Function = { fg = c.lime },
+  Statement = { fg = c.blue },
+  Keyword = { link = "Statement" },
+  Conditional = { link = "Statement" },
+  Repeat = { link = "Statement" },
+  Label = { link = "Statement" },
+  Operator = { link = "Statement" },
+  Exception = { link = "Statement" },
+  PreProc = { fg = c.blue },
+  Include = { link = "PreProc" },
+  Define = { link = "PreProc" },
+  Macro = { link = "PreProc" },
+  Type = { fg = c.blue },
+  StorageClass = { fg = c.magenta },
+  Structure = { link = "StorageClass" },
+  Typedef = { link = "StorageClass" },
+  Tag = { fg = c.green },
+  Special = { fg = c.cyan },
+  SpecialChar = { fg = c.yellow },
+  Delimiter = { fg = c.fg },
+  Error = { fg = c.red },
+}
+
+for name, opts in pairs(groups) do
+  vim.api.nvim_set_hl(0, name, opts)
+end
