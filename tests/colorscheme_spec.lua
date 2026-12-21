@@ -258,6 +258,113 @@ do
   end
 end
 
+-- Diagnostics
+for name, key in pairs({
+  Error = "editorError.foreground",
+  Warn = "editorWarning.foreground",
+  Info = "editorInfo.foreground",
+  Hint = "editorHint.foreground",
+}) do
+  check("Diagnostic" .. name, "fg", ui(key))
+  check("DiagnosticVirtualText" .. name, "fg", ui(key))
+  check("DiagnosticSign" .. name, "fg", ui(key))
+  check("DiagnosticUnderline" .. name, "sp", ui(key))
+  check("DiagnosticUnderline" .. name, "undercurl", true)
+end
+check("DiagnosticUnnecessary", "fg", ruling.gray)
+check_all({ "LspReferenceText", "LspReferenceRead" }, "bg", ruling.sel_dim)
+check("LspReferenceWrite", "bg", ruling.sel_strong)
+
+-- Git and diff
+check_all({ "Added", "GitSignsAdd" }, "fg", ui("editorGutter.addedBackground"))
+check_all({ "Changed", "GitSignsChange" }, "fg", ui("editorGutter.modifiedBackground"))
+check_all({ "Removed", "GitSignsDelete" }, "fg", ui("editorGutter.deletedBackground"))
+check("GitSignsCurrentLineBlame", "fg", ui("editorCodeLens.foreground"))
+check("DiffAdd", "bg", ruling.diff_add_bg)
+check("DiffDelete", "bg", ruling.diff_del_bg)
+check("DiffChange", "bg", ruling.diff_chg_bg)
+check("DiffText", "bg", ruling.diff_text_bg)
+check_all(
+  { "DiffviewStatusAdded", "DiffviewStatusUntracked" },
+  "fg",
+  ui("gitDecoration.untrackedResourceForeground")
+)
+check("DiffviewStatusModified", "fg", ui("gitDecoration.modifiedResourceForeground"))
+check("DiffviewStatusDeleted", "fg", ui("gitDecoration.deletedResourceForeground"))
+check("DiffviewStatusUnmerged", "fg", ui("gitDecoration.conflictingResourceForeground"))
+check("DiffviewStatusIgnored", "fg", ui("gitDecoration.ignoredResourceForeground"))
+check("DiffviewFilePanelTitle", "fg", ruling.blue)
+
+-- which-key.nvim
+check("WhichKey", "fg", ui("list.highlightForeground"))
+check("WhichKeyGroup", "fg", ruling.blue)
+check("WhichKeyDesc", "fg", ui("editor.foreground"))
+check("WhichKeySeparator", "fg", ruling.gray)
+
+-- blink.cmp
+check("BlinkCmpMenu", "bg", ui("editorSuggestWidget.background"))
+check_all(
+  { "BlinkCmpMenuBorder", "BlinkCmpDocBorder", "BlinkCmpSignatureHelpBorder" },
+  "fg",
+  ui("editorSuggestWidget.border")
+)
+check("BlinkCmpMenuSelection", "bg", ui("editorSuggestWidget.selectedBackground"))
+check("BlinkCmpLabelMatch", "fg", ui("editorSuggestWidget.highlightForeground"))
+check("BlinkCmpLabelDeprecated", "strikethrough", true)
+check("BlinkCmpKind", "fg", ruling.blue)
+
+-- fzf-lua (the FzfLuaFzf* groups are used when fzf_colors = true)
+check_all({ "FzfLuaNormal", "FzfLuaPreviewNormal" }, "bg", ui("quickInput.background"))
+check_all({ "FzfLuaBorder", "FzfLuaPreviewBorder" }, "fg", ui("pickerGroup.border"))
+check_all({ "FzfLuaTitle", "FzfLuaPreviewTitle" }, "fg", ui("pickerGroup.foreground"))
+check("FzfLuaCursorLine", "bg", ui("quickInputList.focusBackground"))
+check("FzfLuaSearch", "bg", ruling.find)
+check("FzfLuaFzfNormal", "fg", ui("quickInput.foreground"))
+check("FzfLuaFzfNormal", "bg", ui("quickInput.background"))
+check("FzfLuaFzfCursorLine", "bg", ui("quickInputList.focusBackground"))
+check("FzfLuaFzfMatch", "fg", ui("list.highlightForeground"))
+check_all(
+  { "FzfLuaFzfPrompt", "FzfLuaFzfPointer", "FzfLuaFzfMarker" },
+  "fg",
+  ui("pickerGroup.foreground")
+)
+check_all({ "FzfLuaFzfBorder", "FzfLuaFzfSeparator" }, "fg", ui("pickerGroup.border"))
+check_all({ "FzfLuaFzfInfo", "FzfLuaFzfHeader" }, "fg", ruling.gray)
+
+-- A misspelled plugin group is silently ignored, so every plugin group that
+-- colors/rubyblue.lua defines must occur in the installed plugin's sources.
+-- Plugins that build names from a prefix are matched by the rest of the name.
+do
+  local colorscheme = table.concat(vim.fn.readfile(root .. "/colors/rubyblue.lua"), "\n")
+  for prefix, plugin in pairs({
+    GitSigns = "gitsigns.nvim",
+    Diffview = "diffview-plus.nvim",
+    WhichKey = "which-key.nvim",
+    BlinkCmp = "blink.cmp",
+    FzfLua = "fzf-lua",
+  }) do
+    local dir = vim.fn.stdpath("data") .. "/lazy/" .. plugin .. "/lua"
+    if vim.uv.fs_stat(dir) then
+      local parts = {}
+      for _, file in ipairs(vim.fn.globpath(dir, "**/*.lua", false, true)) do
+        parts[#parts + 1] = table.concat(vim.fn.readfile(file), "\n")
+      end
+      local source = table.concat(parts, "\n")
+      local defined = 0
+      for name in colorscheme:gmatch("%f[%w](" .. prefix .. "%w*) = ") do
+        defined = defined + 1
+        local rest = name:sub(#prefix + 1)
+        local known = source:find(name, 1, true)
+          or (rest ~= "" and source:find("%f[%w]" .. rest .. "%f[%W]"))
+        expect(name .. " exists in " .. plugin, known ~= nil, true)
+      end
+      expect(prefix .. "* groups defined", defined > 0, true)
+    else
+      print("skip: " .. plugin .. " is not installed, group names not checked")
+    end
+  end
+end
+
 if failures > 0 then
   print(("FAILED %d of %d checks"):format(failures, total))
   os.exit(1)

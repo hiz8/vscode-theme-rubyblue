@@ -231,6 +231,99 @@ local groups = {
   ["@lsp.type.regexp"] = { fg = c.orange },
   ["@lsp.type.operator"] = { fg = c.blue },
   ["@lsp.mod.deprecated"] = { strikethrough = true },
+
+  -- Diagnostics
+  DiagnosticError = { fg = c.red },
+  DiagnosticWarn = { fg = c.yellow },
+  DiagnosticInfo = { fg = c.cyan },
+  DiagnosticHint = { fg = c.gray },
+  DiagnosticOk = { fg = c.lime },
+  DiagnosticVirtualTextError = { link = "DiagnosticError" },
+  DiagnosticVirtualTextWarn = { link = "DiagnosticWarn" },
+  DiagnosticVirtualTextInfo = { link = "DiagnosticInfo" },
+  DiagnosticVirtualTextHint = { link = "DiagnosticHint" },
+  DiagnosticSignError = { link = "DiagnosticError" },
+  DiagnosticSignWarn = { link = "DiagnosticWarn" },
+  DiagnosticSignInfo = { link = "DiagnosticInfo" },
+  DiagnosticSignHint = { link = "DiagnosticHint" },
+  DiagnosticFloatingError = { link = "DiagnosticError" },
+  DiagnosticFloatingWarn = { link = "DiagnosticWarn" },
+  DiagnosticFloatingInfo = { link = "DiagnosticInfo" },
+  DiagnosticFloatingHint = { link = "DiagnosticHint" },
+  -- Terminals without undercurl draw a plain underline.
+  DiagnosticUnderlineError = { sp = c.red, undercurl = true },
+  DiagnosticUnderlineWarn = { sp = c.yellow, undercurl = true },
+  DiagnosticUnderlineInfo = { sp = c.cyan, undercurl = true },
+  DiagnosticUnderlineHint = { sp = c.gray, undercurl = true },
+  DiagnosticUnnecessary = { fg = c.gray },
+  DiagnosticDeprecated = { strikethrough = true },
+  LspReferenceText = { bg = c.sel_dim },
+  LspReferenceRead = { bg = c.sel_dim },
+  LspReferenceWrite = { bg = c.sel_strong },
+  LspSignatureActiveParameter = { fg = c.param, bold = true },
+  LspInlayHint = { fg = c.gray },
+  LspCodeLens = { fg = c.gray },
+
+  -- Git and diff
+  Added = { fg = c.lime },
+  Changed = { fg = c.yellow },
+  Removed = { fg = c.red },
+  DiffAdd = { bg = c.diff_add_bg },
+  DiffDelete = { bg = c.diff_del_bg },
+  DiffChange = { bg = c.diff_chg_bg },
+  DiffText = { bg = c.diff_text_bg },
+
+  -- gitsigns.nvim
+  GitSignsAdd = { link = "Added" },
+  GitSignsChange = { link = "Changed" },
+  GitSignsDelete = { link = "Removed" },
+  GitSignsCurrentLineBlame = { fg = c.gray },
+
+  -- diffview
+  DiffviewFilePanelTitle = { fg = c.blue, bold = true },
+  DiffviewStatusAdded = { fg = c.lime },
+  DiffviewStatusUntracked = { fg = c.lime },
+  DiffviewStatusModified = { fg = c.yellow },
+  DiffviewStatusDeleted = { fg = c.red },
+  DiffviewStatusUnmerged = { fg = c.orange },
+  DiffviewStatusIgnored = { fg = c.gray_dark },
+
+  -- which-key.nvim
+  WhichKey = { fg = c.cyan },
+  WhichKeyGroup = { fg = c.blue },
+  WhichKeyDesc = { fg = c.fg },
+  WhichKeySeparator = { fg = c.gray },
+
+  -- blink.cmp
+  BlinkCmpMenu = { link = "Pmenu" },
+  BlinkCmpMenuBorder = { link = "FloatBorder" },
+  BlinkCmpMenuSelection = { link = "PmenuSel" },
+  BlinkCmpLabelMatch = { fg = c.cyan },
+  BlinkCmpLabelDeprecated = { fg = c.gray, strikethrough = true },
+  BlinkCmpKind = { fg = c.blue },
+  BlinkCmpDocBorder = { link = "FloatBorder" },
+  BlinkCmpSignatureHelpBorder = { link = "FloatBorder" },
+
+  -- fzf-lua. The FzfLuaFzf* groups color the list inside the picker and are
+  -- used when fzf-lua runs with fzf_colors = true.
+  FzfLuaNormal = { link = "NormalFloat" },
+  FzfLuaBorder = { link = "FloatBorder" },
+  FzfLuaTitle = { fg = c.cyan, bold = true },
+  FzfLuaPreviewNormal = { link = "NormalFloat" },
+  FzfLuaPreviewBorder = { link = "FloatBorder" },
+  FzfLuaPreviewTitle = { fg = c.cyan, bold = true },
+  FzfLuaCursorLine = { bg = c.border },
+  FzfLuaSearch = { link = "Search" },
+  FzfLuaFzfNormal = { fg = c.fg, bg = c.bg_dark },
+  FzfLuaFzfCursorLine = { bg = c.border },
+  FzfLuaFzfMatch = { fg = c.cyan },
+  FzfLuaFzfPrompt = { fg = c.cyan },
+  FzfLuaFzfPointer = { fg = c.cyan },
+  FzfLuaFzfMarker = { fg = c.cyan },
+  FzfLuaFzfBorder = { fg = c.border },
+  FzfLuaFzfSeparator = { fg = c.border },
+  FzfLuaFzfInfo = { fg = c.gray },
+  FzfLuaFzfHeader = { fg = c.gray },
 }
 
 for name, opts in pairs(groups) do
